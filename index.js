@@ -4,9 +4,14 @@ import fetch from "node-fetch";
 const app = express();
 app.use(express.json());
 
+app.get("/", (req, res) => {
+  res.send("AI NPC server is running");
+});
+
 app.post("/ai", async (req, res) => {
   try {
     const userMessage = req.body.message;
+    console.log("Incoming message:", userMessage);
 
     if (!userMessage || typeof userMessage !== "string") {
       return res.json({ reply: "..." });
@@ -19,17 +24,11 @@ app.post("/ai", async (req, res) => {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: "gpt-4o-mini",
+        model: "gpt-3.5-turbo",
         messages: [
           {
             role: "system",
-            content: `You are a non-player character (NPC) in a Roblox game.
-Keep responses under 20 words.
-Speak casually and naturally.
-Do not mention AI, ChatGPT, or OpenAI.
-Do not ask questions.
-Stay in character.
-If confused, respond vaguely.`
+            content: "You are an NPC in a Roblox game. Keep replies under 20 words. Speak casually. Never mention AI."
           },
           {
             role: "user",
@@ -40,17 +39,34 @@ If confused, respond vaguely.`
       })
     });
 
+    console.log("OpenAI status:", response.status);
+
     const data = await response.json();
+    console.log("OpenAI response:", JSON.stringify(data));
+
+    if (!response.ok) {
+      return res.json({ reply: "..." });
+    }
+
     const reply =
-      data?.choices?.[0]?.message?.content?.trim() || "...";
+      data &&
+      data.choices &&
+      data.choices[0] &&
+      data.choices[0].message &&
+      data.choices[0].message.content
+        ? data.choices[0].message.content.trim()
+        : "...";
 
     res.json({ reply });
-  } catch {
+
+  } catch (err) {
+    console.error("Server error:", err);
     res.json({ reply: "..." });
   }
 });
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
-  console.log("AI server running");
+  console.log("AI server running on port", PORT);
 });
+
